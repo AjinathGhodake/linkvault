@@ -1,5 +1,7 @@
 # Linkvault
 
+<img src="docs/logo.svg" width="96" alt="Linkvault logo">
+
 **Save any link. Get an AI summary. Keep it on your own server.**
 
 [![CI](https://github.com/AjinathGhodake/linkvault/actions/workflows/ci.yml/badge.svg)](https://github.com/AjinathGhodake/linkvault/actions/workflows/ci.yml)

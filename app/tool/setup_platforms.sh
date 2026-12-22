@@ -15,6 +15,9 @@ cp platform_overrides/android/AndroidManifest.xml android/app/src/main/AndroidMa
 mkdir -p android/app/src/main/kotlin/com/linkvault/linkvault
 cp platform_overrides/android/MainActivity.kt android/app/src/main/kotlin/com/linkvault/linkvault/MainActivity.kt
 
+# Android: launcher icon.
+cp -R platform_overrides/android/res/. android/app/src/main/res/
+
 # iOS: allow plain-http servers (e.g. http://192.168.1.20:3000). Remove if you only use https.
 PLIST=ios/Runner/Info.plist
 if [[ "$(uname)" == "Darwin" && -f "$PLIST" ]]; then

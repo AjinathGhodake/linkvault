@@ -12,6 +12,7 @@ if ((Test-Path test/widget_test.dart) -and (Select-String -Path test/widget_test
 Copy-Item platform_overrides/android/AndroidManifest.xml android/app/src/main/AndroidManifest.xml -Force
 New-Item -ItemType Directory -Force -Path android/app/src/main/kotlin/com/linkvault/linkvault | Out-Null
 Copy-Item platform_overrides/android/MainActivity.kt android/app/src/main/kotlin/com/linkvault/linkvault/MainActivity.kt -Force
+Copy-Item platform_overrides/android/res/* android/app/src/main/res -Recurse -Force
 
 flutter pub get
 Write-Host ""
