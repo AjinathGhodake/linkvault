@@ -1,0 +1,10 @@
+**/node_modules
+**/.git
+server/dist
+server/data
+app/build
+app/.dart_tool
+app/android
+app/ios
+app/.flutter-plugins*
+.env

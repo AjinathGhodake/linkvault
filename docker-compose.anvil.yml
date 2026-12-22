@@ -1,0 +1,14 @@
+# For hosts where bridge-network containers cannot reach the internet (Anvil).
+# Enable with COMPOSE_FILE=docker-compose.yml:docker-compose.anvil.yml in that host's .env,
+# and set HOST_BIND (the address to listen on) and HOST_PORT there.
+services:
+  linkvault:
+    build:
+      network: host
+    network_mode: host
+    ports: !reset []
+    environment:
+      HOST: ${HOST_BIND:?set HOST_BIND in .env}
+      PORT: ${HOST_PORT:-3000}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://${HOST_BIND}:${HOST_PORT:-3000}/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]

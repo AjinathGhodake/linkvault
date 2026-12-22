@@ -1,0 +1,31 @@
+services:
+  linkvault:
+    build:
+      context: .
+      args:
+        INSTALL_CLAUDE_CODE: ${INSTALL_CLAUDE_CODE:-false}
+        INSTALL_REEL_TOOLS: ${INSTALL_REEL_TOOLS:-false}
+        WHISPER_MODEL: ${WHISPER_MODEL:-small}
+    image: linkvault:latest
+    container_name: linkvault
+    restart: unless-stopped
+    ports:
+      - "${HOST_BIND:-0.0.0.0}:${HOST_PORT:-3000}:3000"
+    env_file: .env
+    volumes:
+      - linkvault-data:/data
+
+  # Optional: free, private, local AI summaries.
+  #   docker compose --profile ollama up -d
+  #   docker compose exec ollama ollama pull llama3.2
+  # and in .env set AI_PROVIDER=ollama and OLLAMA_BASE_URL=http://ollama:11434
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    restart: unless-stopped
+    volumes:
+      - ollama-data:/root/.ollama
+
+volumes:
+  linkvault-data:
+  ollama-data:
