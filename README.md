@@ -1,72 +1,79 @@
 # Linkvault
 
-A self-hosted app for saving links and reading AI summaries, with an Android/iOS app and a website.
-It's inspired by [Karakeep](https://github.com/karakeep-app/karakeep) but written from scratch and focused on one job: **save a link, get a short summary, key points and tags, and find it again later.**
+**Save any link. Get an AI summary. Keep it on your own server.**
 
-- **Server:** Node.js + TypeScript (Hono), SQLite with full-text search, a built-in background job queue
-- **Apps:** one Flutter codebase for Android, iOS and the web
-- **AI:** pluggable. Use OpenAI (or any OpenAI-compatible API), Anthropic Claude, local Ollama, or no AI at all
-- **Deploy:** one Docker container that serves the API and the website
+[![CI](https://github.com/AjinathGhodake/linkvault/actions/workflows/ci.yml/badge.svg)](https://github.com/AjinathGhodake/linkvault/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/AjinathGhodake/linkvault)](https://github.com/AjinathGhodake/linkvault/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-```
- Flutter app (Android / iOS / Web)
-        │  REST + bearer token
-        ▼
- ┌────────────────────────── linkvault container ──────────────────────────┐
- │  Hono API  ─────────────►  SQLite (bookmarks, tags, lists, FTS5 index)  │
- │     │ enqueue                    ▲                                       │
- │     ▼                            │                                       │
- │  Job queue (in SQLite) ──► crawl worker ──► summarize worker ──► AI API  │
- │                            fetch page,      summary, key points,  (OpenAI │
- │                            Readability,     auto-tags             Claude, │
- │                            save images                            Ollama) │
- │  Static files: Flutter web build at  /                                   │
- └──────────────────────────────────────────────────────────────────────────┘
-```
+Linkvault is a self-hosted read-it-later app. Share a link from your phone or browser, and it saves the page, writes a summary with key points, tags it, and makes it searchable. One container, one SQLite file, no other services.
 
-## What it does
+![Linkvault inbox with AI summaries and tags](docs/screenshots/desktop.png)
 
-| | Linkvault (this MVP) | Karakeep |
-|---|---|---|
-| Save links from web / Android share sheet / installed web app | ✅ | ✅ |
-| Fetch title, description, banner image, favicon | ✅ | ✅ |
-| Readable text extraction (Mozilla Readability) | ✅ | ✅ |
-| AI summary + key points | ✅ | ✅ (summary) |
-| AI auto-tagging that reuses your existing tags | ✅ | ✅ |
-| OpenAI / OpenAI-compatible / Claude / Ollama / no-AI | ✅ | OpenAI-compatible, Ollama |
-| Full-text search (titles, summaries, notes, page text) | ✅ SQLite FTS5 | ✅ Meilisearch |
-| Favourites, archive, notes, lists, tag rename/merge | ✅ | ✅ |
-| Multi-user with email/password, per-device tokens | ✅ | ✅ (+ SSO) |
-| Import from Karakeep / browsers / Pocket / Raindrop (HTML), JSON, URL lists | ✅ | ✅ |
-| JSON export | ✅ | ✅ |
-| Notes/images/PDF bookmarks, highlights, RSS, OCR, browser extension, full-page archive, rules, sharing | Roadmap | ✅ |
+<p align="center">
+  <img src="docs/screenshots/mobile.png" width="260" alt="Inbox on a phone">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/detail.png" width="260" alt="A saved link with its summary">
+</p>
 
-## Quick start (Docker)
+<sub>Screenshots show demo data from Wikipedia (CC BY-SA), summarized by Claude.</sub>
+
+## Try it in one command
 
 ```bash
-cp .env.example .env          # then pick an AI provider (optional)
+docker run -d --name linkvault -p 3000:3000 -v linkvault:/data ghcr.io/ajinathghodake/linkvault:latest
+```
+
+Open http://localhost:3000 and create the first account, which becomes the admin. Without an AI key you get short summaries taken from the page itself. Add one for real summaries and tags:
+
+```bash
+docker run -d --name linkvault -p 3000:3000 -v linkvault:/data \
+  -e AI_PROVIDER=anthropic -e ANTHROPIC_API_KEY=sk-ant-... -e DISABLE_SIGNUPS=true \
+  ghcr.io/ajinathghodake/linkvault:latest
+```
+
+**Android:** download the APK from the [latest release](https://github.com/AjinathGhodake/linkvault/releases/latest), then enter your server's address.
+
+## Features
+
+- **AI summaries, key points and tags** with Claude (API key, or your subscription through Claude Code), OpenAI and compatible APIs, local **Ollama**, or no AI at all
+- **Instagram reels:** summarizes the caption and, using local Whisper, what is *said* in the video
+- **Posts on X:** read through X's public embed service
+- **Share → Linkvault** from Android apps
+- **Full-text search** across titles, summaries, notes and page text
+- Lists, favourites, archive, notes, multi-select delete, "last read" dates
+- **Import** from Karakeep, browsers, Pocket or Raindrop; **export** as JSON
+- Multiple users, a REST API, and a single SQLite file to back up
+
+## Why another one?
+
+[Karakeep](https://github.com/karakeep-app/karakeep) is excellent and does much more (highlights, RSS, full-page archiving, a browser extension). Linkvault is for people who want something smaller: save, summarize, find. It is written from scratch.
+
+## How it fits together
+
+```
+ Android app / Web ──REST──► Linkvault (Hono + SQLite + job queue) ──► your AI provider
+                              crawl → extract → summarize → tag
+```
+
+## Run from source (Docker Compose)
+
+```bash
+git clone https://github.com/AjinathGhodake/linkvault && cd linkvault
+cp .env.example .env          # pick an AI provider (optional)
 docker compose up -d --build
 ```
 
-Open http://localhost:3000 and create an account. **The first account becomes the admin.** Once your accounts exist, set `DISABLE_SIGNUPS=true` in `.env` and restart.
-
-To turn on AI summaries, edit `.env`. Here's Claude as an example:
+The published image leaves out the optional tools. For Claude Code or reel transcripts, set these in `.env` and build as above:
 
 ```env
-AI_PROVIDER=anthropic
-ANTHROPIC_API_KEY=sk-ant-...
+INSTALL_CLAUDE_CODE=true       # AI_PROVIDER=claude-code
+INSTALL_REEL_TOOLS=true        # REEL_TRANSCRIBE=true, REEL_PYTHON=/opt/reel/bin/python
 ```
 
-Or OpenAI: `AI_PROVIDER=openai` + `OPENAI_API_KEY`. Or local and free with Ollama:
+> Instagram's terms do not allow automated downloading, and reading reels may stop working at any time. It is off by default; turn it on at your own risk.
 
-```bash
-docker compose --profile ollama up -d
-docker compose exec ollama ollama pull llama3.2
-# .env: AI_PROVIDER=ollama  OLLAMA_BASE_URL=http://ollama:11434
-docker compose up -d
-```
-
-Put it behind a reverse proxy with HTTPS (Caddy, Traefik, nginx) before using it over the internet.
+Put Linkvault behind a reverse proxy with HTTPS before exposing it to the internet.
 
 ## Mobile app (Android / iOS)
 
@@ -191,45 +198,29 @@ Titles, tags, notes, archived state and save dates are kept. In browser HTML exp
 4. **Jobs** live in SQLite, so they survive restarts. Failures retry with backoff (15s, 30s, 60s). Permanent errors (HTTP 404, bad API key) stop immediately and show on the card.
 5. **Search** uses an FTS5 index kept in sync by triggers. Results are ranked with BM25 and weighted toward title, summary and note.
 
-## Project layout
-
-```
-server/
-  migrations/0001_init.sql   schema + FTS5 triggers (add 0002_*.sql for changes)
-  src/index.ts               entry: config, DB, worker, HTTP server
-  src/app.ts                 routes, CORS, errors, static web app
-  src/routes/                auth, bookmarks, tags & lists, import/export, assets
-  src/services/bookmarks.ts  create / list / search / tag logic
-  src/queue.ts               durable SQLite job queue + worker
-  src/crawler/               safe fetch + metadata/Readability extraction
-  src/ai/                    prompt + OpenAI / Anthropic / Ollama / extractive summarizers
-  src/importers/             Netscape HTML, Karakeep/Omnivore JSON, URL lists
-  test/                      end-to-end tests against a local test website
-app/
-  lib/api/                   REST client + models
-  lib/state/                 session (server, token, user) and library (tags, lists)
-  lib/screens/               login, home shell, feed, detail, search, tags, lists, settings
-  lib/widgets/               bookmark card, add-link dialog, shared bits
-  platform_overrides/        Android manifest + share-sheet MainActivity
-  tool/setup_platforms.*     generates platform folders and applies the overrides
-```
-
 ## Security notes
 
 - Passwords are hashed with scrypt. API tokens are random 256-bit values, and only their SHA-256 hash is stored.
-- The crawler refuses private/LAN addresses by default. DNS rebinding is not fully prevented, so keep `CRAWLER_BLOCK_PRIVATE_IPS=true` on shared servers.
-- Stored images are served without auth under random, unguessable IDs (like a share link), so `<img>` tags work everywhere. Page text and summaries always require auth.
-- There is no rate limiting on login yet. Put the server behind a reverse proxy that limits requests if it's exposed to the internet.
+- The crawler refuses private and LAN addresses, and connects only to the address it checked.
+- Ten wrong passwords from one address block it for 15 minutes.
+- Page text is untrusted, so Claude Code runs with all tools turned off.
+- See [SECURITY.md](SECURITY.md) for known limitations and how to report a problem.
 
 ## Roadmap
 
-1. iOS Share Extension, and a browser extension (Chrome/Firefox) that calls `POST /bookmarks`
-2. Headless-browser crawling (Playwright) for JavaScript-heavy sites, plus PDF text extraction
-3. Notes and image bookmarks, highlights, and offline reading on mobile
-4. RSS feeds that auto-save new items, and rules (e.g. "tag everything from github.com as #code")
-5. Semantic search with embeddings (sqlite-vec), and "ask your library" Q&A
-6. SSO (OIDC), shared lists, an admin page
+1. Browser extension (Chrome/Firefox)
+2. iOS Share Extension (the iOS app itself is untested)
+3. Headless-browser crawling for JavaScript-heavy sites, plus PDF text extraction
+4. Notes and image bookmarks, highlights, offline reading
+5. RSS feeds and rules
+6. Semantic search and "ask your library"
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+If Linkvault is useful to you, a ⭐ helps other people find it.
 
 ## License
 
-This is an original implementation, not a copy of Karakeep's code (Karakeep is AGPL-3.0). Pick whatever license suits you. If you ever copy code from Karakeep, your project has to be AGPL-3.0 as well.
+[MIT](LICENSE)

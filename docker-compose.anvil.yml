@@ -1,4 +1,4 @@
-# For hosts where bridge-network containers cannot reach the internet (Anvil).
+# For hosts where bridge-network containers cannot reach the internet.
 # Enable with COMPOSE_FILE=docker-compose.yml:docker-compose.anvil.yml in that host's .env,
 # and set HOST_BIND (the address to listen on) and HOST_PORT there.
 services:

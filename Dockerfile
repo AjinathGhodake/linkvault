@@ -1,7 +1,7 @@
 # One image: the Node API + background workers, serving the Flutter web app at "/".
 
 # ---- 1. Flutter web build ----
-FROM ghcr.io/cirruslabs/flutter:stable AS web
+FROM --platform=$BUILDPLATFORM ghcr.io/cirruslabs/flutter:stable AS web
 WORKDIR /app
 COPY app/pubspec.yaml ./
 RUN flutter pub get
