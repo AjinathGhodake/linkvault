@@ -1,6 +1,6 @@
 {
   "name": "linkvault-server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Self-hosted API for saving links and generating AI summaries",
   "type": "module",

@@ -1,7 +1,7 @@
 name: linkvault
 description: Save links and read AI summaries. Mobile and web client for a self-hosted Linkvault server.
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.1.1+2
 
 environment:
   sdk: ^3.5.0

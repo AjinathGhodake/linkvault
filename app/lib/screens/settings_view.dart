@@ -142,7 +142,7 @@ class _SettingsViewState extends State<SettingsView> {
             _Header('About', theme),
             const ListTile(
               leading: Icon(Icons.info_outline),
-              title: Text('Linkvault app 0.1.0'),
+              title: Text('Linkvault app 0.1.1'),
               subtitle: Text('Self-hosted link saving with AI summaries.'),
             ),
           ],
